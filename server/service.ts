@@ -154,14 +154,8 @@ export class SecretsService {
 
   /** After a turn: bind secrets the turn's message carried to its workspace, and look for leaked values. */
   async afterTurn(agent: { id: string; workspaceId: string | null; title: string | null }, turnText: string): Promise<{ bound: SecretRef[]; leaked: SecretRef[] }> {
+    const bound = await this.bind(agent, turnText);
     const refs = await this.store.list();
-    const bound: SecretRef[] = [];
-    for (const ref of refs) {
-      if (ref.sentAt || !(turnText.includes(ref.id) || turnText.includes(ref.path))) continue;
-      const owner = { workspaceId: agent.workspaceId ?? undefined, agentId: agent.id };
-      const updated = await this.store.update(ref.id, { owner, sentAt: Date.now() });
-      if (updated) bound.push(updated);
-    }
     const leaked = await findLeaks(turnText, this.store, refs);
     for (const ref of leaked) {
       const key = `${ref.id}:${agent.id}`;
@@ -177,6 +171,21 @@ export class SecretsService {
         .catch(() => undefined);
     }
     return { bound, leaked };
+  }
+
+  /**
+   * Binds the secrets a turn's message carried to the agent's workspace. Runs when a turn starts (so the agent
+   * tools see them during the very turn that brought them) and again when it ends.
+   */
+  async bind(agent: { id: string; workspaceId: string | null }, turnText: string): Promise<SecretRef[]> {
+    const bound: SecretRef[] = [];
+    for (const ref of await this.store.list()) {
+      if (ref.sentAt || !(turnText.includes(ref.id) || turnText.includes(ref.path))) continue;
+      const owner = { workspaceId: agent.workspaceId ?? undefined, agentId: agent.id };
+      const updated = await this.store.update(ref.id, { owner, sentAt: Date.now() });
+      if (updated) bound.push(updated);
+    }
+    return bound;
   }
 
   async workspaceArchived(workspaceId: string) {

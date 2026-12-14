@@ -3,11 +3,17 @@ import type { SecretRef } from "./store.ts";
 
 const quote = (path: string) => (/^[\w./-]+$/.test(path) ? path : `'${path.replaceAll("'", "'\\''")}'`);
 
-/** How to use a secret file without reading it. Shared by the attachment, the rules and the guard. */
+/**
+ * How to use a secret file without reading it. Shared by the attachment, the rules and the guard.
+ *
+ * Never write an at-sign right before a path in anything an agent reads: Claude Code treats `@<path>` in a
+ * user message as a file mention and puts the file's contents into the model's context, before any tool
+ * call the guard could stop (live smoke test, 2026-12-14: `curl -d @<path>` in this text leaked the value).
+ */
 export function usageLines(path: string): string[] {
   const p = quote(path);
   return [
-    `Use it without reading it: pass "$(cat ${p})" as an argument, use the tool's file flag (--password-file ${p}, -i ${p}, curl -d @${p}), or feed it on stdin (gh secret set NAME < ${p}).`,
+    `Use it without reading it: pass "$(cat ${p})" as an argument, use the tool's file flag (--password-file ${p}, ssh -i ${p}), or feed it on stdin (gh secret set NAME < ${p}).`,
     "Never print, echo, log, copy, commit or write the value into code, and never open the file with a read tool.",
   ];
 }

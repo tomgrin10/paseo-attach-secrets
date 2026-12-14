@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { lstat, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import {
   agentRules,
@@ -152,6 +152,40 @@ describe("guard", () => {
     context = { root, home: join(dir, "home"), secretFor: (p, cwd) => store.secretFor(p, cwd) };
   });
   const blocked = async (command: string) => !(await checkCommand(command, context)).allow;
+
+  test("a path under the root that names nothing (a placeholder in a heredoc) is not a read; globs and store files are", async () => {
+    // Live smoke test, 2026-12-14: editing a test file through a heredoc that mentioned <root>/<id>/<NAME> was blocked.
+    const placeholder = join(root, "<id>", "<NAME>");
+    assert.equal(await store.secretFor(placeholder), null);
+    assert.equal(await blocked(`python3 - <<'PY'\npaths = ["${placeholder}"]\nPY`), false);
+    assert.equal(await blocked(`cat ${join(root, "*", "*")}`), true, "a glob over the store");
+    assert.equal(await blocked(`cat ${join(root, "leak.key")}`), true, "the store's own files");
+    assert.equal(await blocked(`grep -r sk_ ${root}`), true, "the store folder");
+    assert.equal(await blocked(`cat ${path}`), true);
+  });
+
+  test("a path the shell expands counts as the store, even when it names nothing literally", async () => {
+    // Review of #2: these fail lstat as written but read a real secret once bash expands them.
+    const id = basename(dirname(path));
+    const expanded = [
+      join(root, "$ID", "GUARDED"),
+      join(root, "${ID}", "GUARDED"),
+      join(root, `{${id},x}`, "GUARDED"),
+      join(root, "`ls`", "GUARDED"),
+      join(root, "$(ls)", "GUARDED"),
+      join(root, "~x", "GUARDED"),
+      join(root, `${id[0]}\\${id.slice(1)}`, "GUARDED"),
+      join(root, "x", "GUARD\\ED"),
+      join(root, "s?", "GUARDED"),
+      join(root, "[s]*", "GUARDED"),
+    ];
+    for (const mention of expanded) {
+      assert.equal(await store.secretFor(mention), "root", mention);
+      assert.equal(await blocked(`cat ${mention}`), true, mention);
+      assert.equal(await blocked(`echo "$(cat ${mention})"`), true, mention);
+    }
+    assert.equal(await store.secretFor(join(root, "<id>", "<NAME>")), null, "a placeholder stays allowed");
+  });
 
   test("blocks read tools on a secret file or the root", async () => {
     for (const tool of ["Read", "Edit", "Write", "Grep", "mcp__fs__read"]) {

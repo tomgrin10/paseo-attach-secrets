@@ -145,7 +145,10 @@ export async function checkCommand(rawCommand: string, context: GuardContext): P
     stdin.lastIndex = 0;
     if (fedOnStdin && (STDIN_READERS.has(word) || word === "")) return block();
     const rest = segment.replace(substitution, "").replace(flag, "").replace(at, "").replace(stdin, "");
-    if (new RegExp(root).test(rest)) return block();
+    // A mention that names nothing under the root (a placeholder in a heredoc, a deleted secret) reads nothing.
+    for (const mention of rest.match(new RegExp(`${root}[^\\s"'\`)\\]]*`, "g")) ?? []) {
+      if ((await context.secretFor(mention)) !== null) return block();
+    }
   }
   return { allow: true };
 }

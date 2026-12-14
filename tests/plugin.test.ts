@@ -96,6 +96,25 @@ describe("composer flow", () => {
     assert.equal(await readFile(ref.path, "utf8"), VALUE);
   });
 
+  test("the attachment text never mentions the file with an at-sign (Claude Code would read it in)", async () => {
+    const secrets = service(join(dir, "mention"));
+    const created = await secrets.create({ name: "MENTION", value: VALUE });
+    assert.ok(created.ok);
+    assert.ok(!/@['"]?[~/.$]|@\S*\//.test(created.item.text), created.item.text);
+  });
+
+  test("a secret is listed for its agent during the turn that brought it", async () => {
+    const secrets = service(join(dir, "during"));
+    const created = await secrets.create({ name: "DURING", value: VALUE });
+    assert.ok(created.ok);
+    const agent = { id: "agent-7", workspaceId: "ws-7" };
+    assert.deepEqual(await secrets.secretsFor(agent), [], "unbound: no agent sees it");
+    // What the turn-start hook and the tools do: bind from the running turn's timeline.
+    await secrets.bind(agent, JSON.stringify({ entries: [{ type: "user_message", attachments: [{ id: created.item.id }] }] }));
+    assert.deepEqual((await secrets.secretsFor(agent)).map((s) => s.name), ["DURING"]);
+    assert.deepEqual(await secrets.secretsFor({ id: "agent-8", workspaceId: "ws-8" }), []);
+  });
+
   test("bad input comes back on the right field, without the value", async () => {
     const secrets = service(join(dir, "flow-errors"));
     const noName = await secrets.create({ name: "!!!", value: VALUE });

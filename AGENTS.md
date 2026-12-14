@@ -33,5 +33,6 @@ text. Use `example`, `alice@example.com`, `/home/user`. Example secrets are inve
 
 Betas ship as `X.Y.Z-beta.N` on npm's `beta` tag. This plugin needs no rc (Tom, 2026-12-14: "a simple one, just
 test and release"): a beta is tested live, then the stable ships. Tag the exact main commit;
-`.github/workflows/publish-npm.yml` publishes through the kit's reusable workflow with npm trusted publishing. Stable
-tags need `release-notes/<version>.md`.
+`.github/workflows/publish-npm.yml` publishes with npm trusted publishing. It is self-contained, because the kit is not
+on npm and `allow-git=none` bans git dependencies. Keep its filename: npm's trusted publisher names it. Stable tags need
+`release-notes/<version>.md`.

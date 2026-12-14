@@ -77,6 +77,8 @@ const KEY = "leak.key";
 const LEASE = "guard-lease.json";
 const LOCK_STALE_MS = 10_000;
 const ID = /^s[0-9a-f]{12}$/;
+/** Characters that make the shell rewrite a path before it is opened. */
+const SHELL_EXPANDS = /[*?[\]{}$`~\\]/;
 
 export const inside = (parent: string, child: string): boolean => {
   const rel = relative(parent, child);
@@ -297,8 +299,15 @@ export function createSecretStore(options: { root: string; now?: () => number })
       const hit = [absolute, real].find((candidate) => inside(root, candidate) || inside(realRoot, candidate));
       if (!hit) return null;
       const base = inside(root, hit) ? root : realRoot;
-      const id = relative(base, hit).split(/[\\/]/)[0];
-      return (await readIndex()).find((ref) => ref.id === id) ?? "root";
+      const rest = relative(base, hit);
+      const id = rest.split(/[\\/]/)[0];
+      const ref = (await readIndex()).find((entry) => entry.id === id);
+      if (ref) return ref;
+      // The store itself, anything the shell expands (globs, $VAR, {a,b}, `cmd`, ~, backslash escapes), or anything
+      // that exists under it (index, key, lease) counts as the store: an expanded path may still name a real secret.
+      // A literal path that names nothing (a placeholder like <id>/<NAME>, a deleted secret) has nothing to read.
+      if (!rest || SHELL_EXPANDS.test(rest)) return "root";
+      return (await lstat(hit).then(() => true, () => false)) ? "root" : null;
     },
     leakKey,
     claimGuard: (pluginId, ttlMs = GUARD_LEASE_MS) =>
