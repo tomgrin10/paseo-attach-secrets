@@ -1,0 +1,46 @@
+{
+  "name": "paseo-attach-secrets",
+  "version": "0.1.0",
+  "description": "Attach a secret to a Paseo message without the value entering the chat: the agent gets a file path, not the secret.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Tom Gringauz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tomgrin10/paseo-attach-secrets.git"
+  },
+  "homepage": "https://github.com/tomgrin10/paseo-attach-secrets#readme",
+  "bugs": {
+    "url": "https://github.com/tomgrin10/paseo-attach-secrets/issues"
+  },
+  "keywords": ["paseo", "paseo-plugin", "secrets", "credentials"],
+  "files": [
+    "paseo-plugin.json",
+    "OVERVIEW.md",
+    "assets/",
+    "index.client.tsx",
+    "index.server.ts",
+    "client/",
+    "server/",
+    "shared/",
+    "LICENSE",
+    "README.md",
+    "docs/media/"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types tests/*.test.ts",
+    "verify": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@getpaseo/plugin": "0.21.3",
+    "@tanstack/react-query": "^5.90.11",
+    "@types/node": "^24.0.0",
+    "@types/react": "~19.2.0",
+    "paseo-plugin-kit": "github:tomgrin10/paseo-plugin-kit#v0.5.0-beta.1",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "typescript": "^5.9.3",
+    "zod": "^4.4.3"
+  }
+}
