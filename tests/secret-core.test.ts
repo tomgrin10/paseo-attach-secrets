@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { lstat, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import {
   agentRules,
@@ -162,6 +162,29 @@ describe("guard", () => {
     assert.equal(await blocked(`cat ${join(root, "leak.key")}`), true, "the store's own files");
     assert.equal(await blocked(`grep -r sk_ ${root}`), true, "the store folder");
     assert.equal(await blocked(`cat ${path}`), true);
+  });
+
+  test("a path the shell expands counts as the store, even when it names nothing literally", async () => {
+    // Review of #2: these fail lstat as written but read a real secret once bash expands them.
+    const id = basename(dirname(path));
+    const expanded = [
+      join(root, "$ID", "GUARDED"),
+      join(root, "${ID}", "GUARDED"),
+      join(root, `{${id},x}`, "GUARDED"),
+      join(root, "`ls`", "GUARDED"),
+      join(root, "$(ls)", "GUARDED"),
+      join(root, "~x", "GUARDED"),
+      join(root, `${id[0]}\\${id.slice(1)}`, "GUARDED"),
+      join(root, "x", "GUARD\\ED"),
+      join(root, "s?", "GUARDED"),
+      join(root, "[s]*", "GUARDED"),
+    ];
+    for (const mention of expanded) {
+      assert.equal(await store.secretFor(mention), "root", mention);
+      assert.equal(await blocked(`cat ${mention}`), true, mention);
+      assert.equal(await blocked(`echo "$(cat ${mention})"`), true, mention);
+    }
+    assert.equal(await store.secretFor(join(root, "<id>", "<NAME>")), null, "a placeholder stays allowed");
   });
 
   test("blocks read tools on a secret file or the root", async () => {

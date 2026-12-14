@@ -77,6 +77,8 @@ const KEY = "leak.key";
 const LEASE = "guard-lease.json";
 const LOCK_STALE_MS = 10_000;
 const ID = /^s[0-9a-f]{12}$/;
+/** Characters that make the shell rewrite a path before it is opened. */
+const SHELL_EXPANDS = /[*?[\]{}$`~\\]/;
 
 export const inside = (parent: string, child: string): boolean => {
   const rel = relative(parent, child);
@@ -301,9 +303,10 @@ export function createSecretStore(options: { root: string; now?: () => number })
       const id = rest.split(/[\\/]/)[0];
       const ref = (await readIndex()).find((entry) => entry.id === id);
       if (ref) return ref;
-      // The store itself, a glob, or anything that exists under it (index, key, lease) counts as the store. A path
-      // that names nothing (a placeholder like <id>/<NAME> in a heredoc, a deleted secret) has nothing to read.
-      if (!rest || /[*?[]/.test(rest)) return "root";
+      // The store itself, anything the shell expands (globs, $VAR, {a,b}, `cmd`, ~, backslash escapes), or anything
+      // that exists under it (index, key, lease) counts as the store: an expanded path may still name a real secret.
+      // A literal path that names nothing (a placeholder like <id>/<NAME>, a deleted secret) has nothing to read.
+      if (!rest || SHELL_EXPANDS.test(rest)) return "root";
       return (await lstat(hit).then(() => true, () => false)) ? "root" : null;
     },
     leakKey,
