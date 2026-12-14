@@ -183,6 +183,9 @@ describe("guard", () => {
       assert.equal(await store.secretFor(mention), "root", mention);
       assert.equal(await blocked(`cat ${mention}`), true, mention);
       assert.equal(await blocked(`echo "$(cat ${mention})"`), true, mention);
+      const decision = await checkCommand(`cat ${mention}`, context);
+      assert.ok(!decision.allow && decision.reason.includes("$(cat <path>)"), "suggests <path>");
+      assert.ok(!decision.reason.includes(mention), "never echoes a non-literal path back");
     }
     assert.equal(await store.secretFor(join(root, "<id>", "<NAME>")), null, "a placeholder stays allowed");
   });

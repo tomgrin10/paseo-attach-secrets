@@ -132,7 +132,9 @@ export async function checkCommand(rawCommand: string, context: GuardContext): P
   const hit = firstPath ? await context.secretFor(firstPath) : null;
   const block = (): GuardDecision => ({
     allow: false,
-    reason: blockedText(hit && hit !== "root" ? hit.name : null, hit && hit !== "root" ? hit.path : firstPath),
+    // Only a known secret's own path is suggested back. Anything else (the folder, a glob, `$ID`) gets `<path>`:
+    // quoted into the usage lines, a non-literal path would not expand and would teach the wrong command.
+    reason: blockedText(hit && hit !== "root" ? hit.name : null, hit && hit !== "root" ? hit.path : null),
   });
   for (const segment of segments(command)) {
     if (!new RegExp(root).test(segment)) continue;
