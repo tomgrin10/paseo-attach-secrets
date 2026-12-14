@@ -27,7 +27,7 @@ You need Paseo 0.21 or later on the machine Paseo runs on.
 
    ```
    Secret STRIPE_API_KEY is in the file ~/.paseo/secrets/s3f9c2a7d41e0/STRIPE_API_KEY (the user attached it; the value is not in this conversation).
-   Use it without reading it: pass "$(cat …)" as an argument, use the tool's file flag (--password-file …, -i …, curl -d @…), or feed it on stdin (gh secret set NAME < …).
+   Use it without reading it: pass "$(cat …)" as an argument, use the tool's file flag (--password-file …, ssh -i …), or feed it on stdin (gh secret set NAME < …).
    Never print, echo, log, copy, commit or write the value into code, and never open the file with a read tool.
    The file is deleted in about 24 hours or when this workspace is archived. If you need it longer, ask the user.
    ```

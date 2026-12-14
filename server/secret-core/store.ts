@@ -297,8 +297,14 @@ export function createSecretStore(options: { root: string; now?: () => number })
       const hit = [absolute, real].find((candidate) => inside(root, candidate) || inside(realRoot, candidate));
       if (!hit) return null;
       const base = inside(root, hit) ? root : realRoot;
-      const id = relative(base, hit).split(/[\\/]/)[0];
-      return (await readIndex()).find((ref) => ref.id === id) ?? "root";
+      const rest = relative(base, hit);
+      const id = rest.split(/[\\/]/)[0];
+      const ref = (await readIndex()).find((entry) => entry.id === id);
+      if (ref) return ref;
+      // The store itself, a glob, or anything that exists under it (index, key, lease) counts as the store. A path
+      // that names nothing (a placeholder like <id>/<NAME> in a heredoc, a deleted secret) has nothing to read.
+      if (!rest || /[*?[]/.test(rest)) return "root";
+      return (await lstat(hit).then(() => true, () => false)) ? "root" : null;
     },
     leakKey,
     claimGuard: (pluginId, ttlMs = GUARD_LEASE_MS) =>
