@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { constants } from "node:fs";
 import { copyFile, lstat, mkdir, open, readFile, readdir, realpath, rename, rm, stat } from "node:fs/promises";
 import { homedir, platform, tmpdir } from "node:os";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 /** Ends every hook command this guard owns, whichever plugin installed it. */
 export const HOOK_MARKER = "# paseo-secrets-guard";
@@ -88,6 +88,24 @@ process.exit(0);
 `;
 }
 
+/**
+ * The real path of `path`, also when it doesn't exist yet: resolves the nearest existing folder and keeps
+ * the rest. Needed on macOS, where the temp dir sits under a symlink (/var -> /private/var).
+ */
+async function resolveReal(path: string): Promise<string> {
+  const full = resolve(path);
+  const rest: string[] = [];
+  let at = full;
+  for (;;) {
+    const real = await realpath(at).catch(() => null);
+    if (real !== null) return join(real, ...rest);
+    const parent = dirname(at);
+    if (parent === at) return full;
+    rest.unshift(basename(at));
+    at = parent;
+  }
+}
+
 /** Writes a file at a settings path's target, so a symlinked settings file (dotfiles) stays a link. */
 async function writeThrough(path: string, data: string): Promise<void> {
   const target = await realpath(path).catch(() => path);
@@ -112,9 +130,9 @@ async function writeThrough(path: string, data: string): Promise<void> {
 export async function installInto(settingsPath: string, script: string | null, options: { home?: string; storeRoot: string }): Promise<"changed" | "unchanged" | "skipped"> {
   const home = options.home ?? homedir();
   // A store under the temp dir is a test or harness run: never touch a settings file outside it.
-  const temp = await realpath(tmpdir()).catch(() => tmpdir());
-  const target = await realpath(settingsPath).catch(() => resolve(settingsPath));
-  if (inside(temp, await realpath(options.storeRoot).catch(() => options.storeRoot)) && !inside(temp, target)) return "skipped";
+  const temp = await resolveReal(tmpdir());
+  const target = await resolveReal(settingsPath);
+  if (inside(temp, await resolveReal(options.storeRoot)) && !inside(temp, target)) return "skipped";
   for (let attempt = 0; attempt < 5; attempt++) {
     const original = await readFile(target, "utf8").catch((error) => {
       if (error.code === "ENOENT") return null;

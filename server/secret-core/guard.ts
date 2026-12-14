@@ -91,9 +91,11 @@ function segments(command: string): string[] {
 }
 
 export function blockedText(name: string | null, path: string | null): string {
-  const what = name ? `${name} is a secret the user attached` : "That folder holds secrets the user attached";
+  // The first line is what a collapsed tool row shows: keep it short.
+  const what = name ? `${name} is an attached secret.` : "this folder holds attached secrets.";
   return [
-    `Attach Secrets blocked this: ${what}, and reading it would put the value in this conversation.`,
+    `Blocked by Attach Secrets: ${what}`,
+    "Reading it would put the value in this conversation.",
     ...usageLines(path ?? "<path>"),
   ].join("\n");
 }

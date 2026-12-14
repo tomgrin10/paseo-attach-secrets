@@ -185,3 +185,55 @@ describe("guard end to end", () => {
     assert.equal(await secrets.store.guardHolder(), null);
   });
 });
+
+describe("hook only while a secret is live", () => {
+  test("the entry goes in with the first secret and out with the last (removal, agent delete, expiry, archive)", async () => {
+    const root = join(dir, "armed");
+    const claude = join(dir, "claude-armed");
+    await mkdir(claude, { recursive: true });
+    await writeFile(join(claude, "settings.json"), "{}\n");
+    const hooked = async () => (await readFile(join(claude, "settings.json"), "utf8")).includes(HOOK_MARKER);
+    const secrets = service(root, [], true);
+    secrets.noteClaudeDir(claude);
+    await secrets.start();
+    try {
+      assert.equal(await hooked(), false, "no secret: no hook, so no tool call pays for it");
+      assert.equal((await secrets.status()).guard.state, "idle");
+
+      const first = await secrets.create({ name: "FIRST", value: VALUE });
+      const second = await secrets.create({ name: "SECOND", value: VALUE + "2" });
+      assert.ok(first.ok && second.ok);
+      assert.equal(await hooked(), true);
+      assert.equal((await secrets.status()).guard.state, "on");
+
+      await secrets.discard(first.item.id, true);
+      assert.equal(await hooked(), true, "one secret is still live");
+
+      const turn = JSON.stringify({ attachments: [{ id: second.item.id }] });
+      await secrets.afterTurn({ id: "agent-1", workspaceId: "ws-1", title: null }, turn);
+      const foreign = await secrets.deleteFor({ id: "agent-9", workspaceId: "ws-2" }, "SECOND");
+      assert.equal(foreign.deleted, false, "an agent can't delete another workspace's secret");
+      assert.equal(await hooked(), true);
+      const own = await secrets.deleteFor({ id: "agent-2", workspaceId: "ws-1" }, "SECOND");
+      assert.equal(own.deleted, true);
+      assert.equal(await hooked(), false, "the last secret went: the hook is out");
+      assert.equal((await secrets.status()).guard.state, "idle");
+
+      const expiring = await secrets.create({ name: "EXPIRING", value: VALUE });
+      assert.ok(expiring.ok);
+      assert.equal(await hooked(), true);
+      await secrets.store.update(expiring.item.id, { expiresAt: Date.now() - 1 });
+      await secrets.sweep();
+      assert.equal(await hooked(), false, "expiry takes it out");
+
+      const archived = await secrets.create({ name: "ARCHIVED", value: VALUE });
+      assert.ok(archived.ok);
+      await secrets.afterTurn({ id: "agent-3", workspaceId: "ws-3", title: null }, JSON.stringify({ id: archived.item.id }));
+      assert.equal(await hooked(), true);
+      await secrets.workspaceArchived("ws-3");
+      assert.equal(await hooked(), false, "archive takes it out");
+    } finally {
+      await secrets.stop();
+    }
+  });
+});

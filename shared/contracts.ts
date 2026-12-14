@@ -70,7 +70,7 @@ export const statusRpc = defineRpc({
     root: z.string(),
     count: z.number(),
     guard: z.object({
-      state: z.enum(["on", "off", "other-plugin", "no-claude"]),
+      state: z.enum(["on", "idle", "off", "other-plugin", "no-claude"]),
       holder: z.string().nullable(),
       dirs: z.array(z.string()),
     }),

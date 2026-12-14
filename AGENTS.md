@@ -31,6 +31,7 @@ text. Use `example`, `alice@example.com`, `/home/user`. Example secrets are inve
 
 ## Releases
 
-Betas ship as `X.Y.Z-beta.N` on npm's `beta` tag. A minor or major stable ships only after Tom approved its notes in
-an rc. Tag the exact main commit; `.github/workflows/publish-npm.yml` publishes through the kit's reusable workflow
-with npm trusted publishing. Stable and rc tags need `release-notes/<version>.md`.
+Betas ship as `X.Y.Z-beta.N` on npm's `beta` tag. This plugin needs no rc (Tom, 2026-12-14: "a simple one, just
+test and release"): a beta is tested live, then the stable ships. Tag the exact main commit;
+`.github/workflows/publish-npm.yml` publishes through the kit's reusable workflow with npm trusted publishing. Stable
+tags need `release-notes/<version>.md`.

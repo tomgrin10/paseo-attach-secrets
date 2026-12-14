@@ -11,7 +11,9 @@ function guardLine(status: { state: string; holder: string | null; dirs: string[
   if (!status) return "";
   switch (status.state) {
     case "on":
-      return `On in ${plural(status.dirs.length, "Claude Code config folder")}.`;
+      return `Active now, in ${plural(status.dirs.length, "Claude Code config folder")}.`;
+    case "idle":
+      return "Idle: no secret is attached, so the hook is out of Claude's settings.";
     case "other-plugin":
       return `Run by ${status.holder ?? "another plugin"}, which shares the same secrets folder.`;
     case "no-claude":
@@ -47,7 +49,7 @@ export function SettingsScreen({ theme }: PluginSurfaceProps) {
       <SettingsSection title="Guard">
         <SettingsSwitch
           label="Stop agents from reading secret files"
-          hint={`Claude Code only. A hook blocks Read, Grep and cat of a secret file and tells the agent how to use it instead. It catches accidents, not an agent determined to get around it: if a value still shows up in a chat, you get a notification to rotate it. ${guardLine(info.data?.guard)}`}
+          hint={`Claude Code only. While a secret is attached, a hook blocks Read, Grep and cat of its file and tells the agent how to use it instead. It catches accidents, not an agent determined to get around it: if a value still shows up in a chat, you get a notification to rotate it. ${guardLine(info.data?.guard)}`}
           value={values.guard}
           onValueChange={(guard) => void save({ guard })}
           disabled={state.saving}

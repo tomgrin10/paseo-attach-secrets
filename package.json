@@ -13,7 +13,12 @@
   "bugs": {
     "url": "https://github.com/tomgrin10/paseo-attach-secrets/issues"
   },
-  "keywords": ["paseo", "paseo-plugin", "secrets", "credentials"],
+  "keywords": [
+    "paseo",
+    "paseo-plugin",
+    "secrets",
+    "credentials"
+  ],
   "files": [
     "paseo-plugin.json",
     "OVERVIEW.md",
@@ -37,7 +42,6 @@
     "@tanstack/react-query": "^5.90.11",
     "@types/node": "^24.0.0",
     "@types/react": "~19.2.0",
-    "paseo-plugin-kit": "github:tomgrin10/paseo-plugin-kit#v0.5.0-beta.1",
     "react": "19.1.0",
     "react-native": "0.81.5",
     "typescript": "^5.9.3",

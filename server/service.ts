@@ -56,7 +56,7 @@ export interface Options {
   log?(message: string): void;
 }
 
-export type GuardState = "on" | "off" | "other-plugin" | "no-claude";
+export type GuardState = "on" | "idle" | "off" | "other-plugin" | "no-claude";
 
 /** Everything the plugin does on the daemon: the store, the guard and the lifecycle around them. */
 export class SecretsService {
@@ -67,8 +67,11 @@ export class SecretsService {
   private installedDirs = new Set<string>();
   private lastScan = 0;
   private holding = false;
+  /** The hook entry is in the Claude settings files: only while the lease is ours AND a live secret exists. */
+  private armed = false;
   private warned = new Set<string>();
   private stopped = false;
+  private syncing: Promise<unknown> = Promise.resolve();
 
   private options: Options;
 
@@ -109,6 +112,7 @@ export class SecretsService {
     if ("error" in value) return { ok: false as const, field: "value" as const, error: value.error };
     const { lifetime } = await this.options.readSettings();
     const ref = await this.store.write({ name: name.name, value: input.value, ttlMs: lifetimeMs(lifetime) });
+    await this.syncHooks();
     return { ok: true as const, item: this.itemFor(ref) };
   }
 
@@ -122,11 +126,13 @@ export class SecretsService {
     if (!ref || ref.sentAt) return { ok: false };
     if (certain) {
       await this.store.remove(id);
+      await this.syncHooks();
       return { ok: true };
     }
     const timer = setTimeout(async () => {
       const latest = await this.store.get(id).catch(() => null);
       if (latest && !latest.sentAt) await this.store.remove(id).catch(() => undefined);
+      await this.syncHooks();
     }, UNSENT_GRACE_MS);
     timer.unref?.();
     this.timers.push(timer);
@@ -137,7 +143,9 @@ export class SecretsService {
 
   async sweep(): Promise<SecretRef[]> {
     try {
-      return await this.store.sweep();
+      const gone = await this.store.sweep();
+      await this.syncHooks();
+      return gone;
     } catch (error) {
       this.options.log?.(`sweep failed: ${(error as Error).message}`);
       return [];
@@ -172,12 +180,28 @@ export class SecretsService {
   }
 
   async workspaceArchived(workspaceId: string) {
-    return this.store.removeOwnedBy({ workspaceId });
+    const gone = await this.store.removeOwnedBy({ workspaceId });
+    await this.syncHooks();
+    return gone;
   }
 
   async agentArchived(agentId: string, workspaceId: string | null) {
     if (workspaceId) return [];
-    return this.store.removeOwnedBy({ agentId });
+    const gone = await this.store.removeOwnedBy({ agentId });
+    await this.syncHooks();
+    return gone;
+  }
+
+  /** An agent removes a secret of its own workspace (or, without a workspace, one bound to it). */
+  async deleteFor(agent: { id: string; workspaceId: string | null }, name: string) {
+    const [ref] = await this.store.list(
+      (ref) => ref.name === name && ((agent.workspaceId && ref.owner.workspaceId === agent.workspaceId) || ref.owner.agentId === agent.id),
+    );
+    if (!ref) return { deleted: false as const, reason: `No secret named ${name} belongs to this workspace.` };
+    await this.store.remove(ref.id);
+    this.options.log?.(`agent ${agent.id} deleted secret ${ref.name}`);
+    await this.syncHooks();
+    return { deleted: true as const, name: ref.name };
   }
 
   /** The secrets an agent may use: its workspace's, its own, and ones attached but not yet bound. */
@@ -194,12 +218,12 @@ export class SecretsService {
   noteClaudeDir(dir: string | undefined) {
     if (!dir || this.seenDirs.has(dir)) return;
     this.seenDirs.add(dir);
-    if (this.holding) void this.installHooks();
+    if (this.armed) void this.installHooks();
   }
 
   /** Before a turn: look for Claude processes using folders not seen yet (at most once a minute). */
   async scanForNewDirs() {
-    if (!this.holding || Date.now() - this.lastScan < SCAN_DEBOUNCE_MS) return;
+    if (!this.armed || Date.now() - this.lastScan < SCAN_DEBOUNCE_MS) return;
     this.lastScan = Date.now();
     await this.installHooks();
   }
@@ -212,7 +236,11 @@ export class SecretsService {
     const { guard } = await this.options.readSettings();
     const holder = await this.store.guardHolder().catch(() => null);
     let state: GuardState = "off";
-    if (guard) state = holder && holder.pluginId !== PLUGIN_ID ? "other-plugin" : this.installedDirs.size ? "on" : "no-claude";
+    if (guard) {
+      if (holder && holder.pluginId !== PLUGIN_ID) state = "other-plugin";
+      else if (!this.armed) state = "idle";
+      else state = this.installedDirs.size ? "on" : "no-claude";
+    }
     const home = homedir();
     return {
       root: this.root.startsWith(home + "/") ? `~${this.root.slice(home.length)}` : this.root,
@@ -237,15 +265,39 @@ export class SecretsService {
       if (held && !this.holding) {
         this.holding = true;
         await this.startSocket();
-        await this.installHooks();
       } else if (!held && this.holding) {
         // Another plugin took the lease over (ours lapsed): it serves the same hook now.
         this.holding = false;
+        this.armed = false;
+        this.installedDirs.clear();
         await this.stopSocket();
       }
+      // Also picks up secrets another plugin wrote to the shared root, and ones that just expired.
+      await this.syncHooks();
     } catch (error) {
       this.options.log?.(`guard: ${(error as Error).message}`);
     }
+  }
+
+  /**
+   * The hook spawns node on every Read/Grep/Edit/Bash of every Claude agent, so it is in the settings files
+   * only while there is something to guard: a live secret on this host and the lease held by this plugin.
+   */
+  async syncHooks(): Promise<void> {
+    if (this.stopped) return;
+    const run = this.syncing.then(async () => {
+      const at = Date.now();
+      const live = this.holding && (await this.store.list((ref) => ref.expiresAt > at)).length > 0;
+      if (live && !this.armed) {
+        this.armed = true;
+        await this.installHooks();
+      } else if (!live && this.armed) {
+        this.armed = false;
+        await this.removeHooks();
+      }
+    });
+    this.syncing = run.catch((error) => this.options.log?.(`guard: ${(error as Error).message}`));
+    await this.syncing;
   }
 
   private async installHooks(): Promise<void> {
@@ -273,7 +325,14 @@ export class SecretsService {
   /** Off, or the plugin stops: take the hook out of every folder it went into, and free the lease. */
   private async dropGuard(): Promise<void> {
     this.holding = false;
+    this.armed = false;
     await this.stopSocket();
+    await this.removeHooks();
+    await this.store.releaseGuard(PLUGIN_ID).catch(() => undefined);
+  }
+
+  /** Takes the entry out of every folder it went into; the lease and the socket stay. */
+  private async removeHooks(): Promise<void> {
     const known = await readFile(join(this.root, "guard-dirs.json"), "utf8").then((text) => JSON.parse(text) as string[], () => []);
     for (const dir of new Set([...known, ...this.installedDirs])) {
       await installInto(join(dir, "settings.json"), null, { storeRoot: this.root }).catch((error) => this.options.log?.(`guard: ${dir}: ${error.message}`));
@@ -281,7 +340,6 @@ export class SecretsService {
     this.installedDirs.clear();
     await rm(join(this.root, "guard-dirs.json"), { force: true });
     await rm(join(this.root, HOOK_SCRIPT), { force: true });
-    await this.store.releaseGuard(PLUGIN_ID).catch(() => undefined);
   }
 
   private async startSocket(): Promise<void> {

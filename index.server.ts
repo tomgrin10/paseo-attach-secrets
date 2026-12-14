@@ -32,9 +32,22 @@ export default function contribute(server: PluginServerContext) {
     input: z.object({}),
     async execute(_input, { agent }) {
       const secrets = await service.secretsFor(agent);
-      if (!secrets.length) return { text: "No secrets are attached in this workspace. Ask the user to attach one from the composer's + menu (Secret).", structuredContent: { secrets } };
+      if (!secrets.length) return { text: "No secrets are attached in this workspace. Ask the user to attach one from the composer's + menu (Attach Secret).", structuredContent: { secrets } };
       const lines = secrets.map((secret) => `- ${secret.name}: ${secret.path} (deleted ${secret.expiresAt})`);
       return { text: [...lines, "", ...usageLines("<path>")].join("\n"), structuredContent: { secrets } };
+    },
+  });
+
+  const deleteTool = defineAgentTool({
+    name: "attach_secrets_delete",
+    title: "Delete an attached secret",
+    description:
+      "Deletes one secret the user attached in this workspace, by name (as attach_secrets_list shows it), as removing its chip would. Use it once the secret is no longer needed. Only secrets of this workspace can be deleted.",
+    input: z.object({ name: z.string().min(1).max(64).describe("The secret's name, like STRIPE_API_KEY") }),
+    async execute({ name }, { agent }) {
+      const result = await service.deleteFor(agent, name.trim());
+      if (!result.deleted) return { text: result.reason, structuredContent: result };
+      return { text: `Deleted ${result.name}. Its file is gone.`, structuredContent: result };
     },
   });
 
@@ -44,7 +57,7 @@ export default function contribute(server: PluginServerContext) {
     const rules = service.rulesForAgents();
     return {
       ...request,
-      ...(request.capabilities.tools ? { tools: [...request.tools, listTool] } : {}),
+      ...(request.capabilities.tools ? { tools: [...request.tools, listTool, deleteTool] } : {}),
       ...(rules && request.capabilities.appendSystemPrompt ? { appendSystemPrompt: [...(request.appendSystemPrompt ?? []), rules] } : {}),
     };
   });
