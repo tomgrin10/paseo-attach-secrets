@@ -11,7 +11,7 @@ const quote = (path: string) => (/^[\w./-]+$/.test(path) ? path : `'${path.repla
  * call the guard could stop (live smoke test, 2026-12-14: `curl -d @<path>` in this text leaked the value).
  */
 export function usageLines(path: string): string[] {
-  const p = quote(path);
+  const p = path === "<path>" ? path : quote(path);
   return [
     `Use it without reading it: pass "$(cat ${p})" as an argument, use the tool's file flag (--password-file ${p}, ssh -i ${p}), or feed it on stdin (gh secret set NAME < ${p}).`,
     "Never print, echo, log, copy, commit or write the value into code, and never open the file with a read tool.",
