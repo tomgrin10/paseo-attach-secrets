@@ -4,8 +4,8 @@
   "icon": "assets/icon.png",
   "description": "Attach an API key, password or certificate to a message without the value entering the chat. The agent gets a private file path and how to use it; reads of the file are blocked in Claude Code, and the file is deleted on a timer or when the workspace is archived.",
   "media": [
-    "docs/media/attach-secrets-box.png",
     "docs/media/attach-secrets-menu.png",
+    "docs/media/attach-secrets-box.png",
     "docs/media/attach-secrets-agent.png",
     "docs/media/attach-secrets-settings.png"
   ],
