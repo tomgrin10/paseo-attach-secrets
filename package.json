@@ -1,7 +1,7 @@
 {
   "name": "paseo-attach-secrets",
   "version": "0.1.1",
-  "description": "Attach a secret to a Paseo message without the value entering the chat: the agent gets a file path, not the secret.",
+  "description": "Attach a secret to a Paseo message without the value entering the chat.",
   "type": "module",
   "license": "MIT",
   "author": "Tom Gringauz",
