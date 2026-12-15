@@ -1,12 +1,20 @@
+<img src="https://raw.githubusercontent.com/tomgrin10/paseo-attach-secrets/main/assets/icon.png" width="80" height="80" alt="Attach Secrets icon">
+
 # Attach Secrets
+
+[![npm version](https://img.shields.io/npm/v/paseo-attach-secrets?color=cb3837)](https://www.npmjs.com/package/paseo-attach-secrets)
+[![Paseo](https://img.shields.io/badge/Paseo-%E2%89%A5%200.21-8A63D2)](https://paseo.sh)
+[![License](https://img.shields.io/github/license/tomgrin10/paseo-attach-secrets?color=2563eb)](LICENSE)
 
 Give an agent an API key, a password or a certificate without pasting it into the chat.
 
-![The secret box: a name, a masked value, and where the value goes](docs/media/attach-secrets-box.png)
+![The composer's + menu open, with Attach Secret next to Add image, Add issue or PR and Upload file](docs/media/attach-secrets-menu.png)
 
 Pick **Attach Secret** in the composer's **+** menu, name it, paste the value. The value goes to a private file on the
 agent's host. The message carries only the name, the file's path and how to use it, so the value never lands in the
 chat, the transcript or the model's context.
+
+![The secret box: a name, a masked value, and where the value goes](docs/media/attach-secrets-box.png)
 
 ## Install
 
