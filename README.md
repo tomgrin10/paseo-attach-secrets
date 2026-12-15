@@ -2,9 +2,10 @@
 
 # Attach Secrets
 
-[![npm version](https://img.shields.io/npm/v/paseo-attach-secrets?color=cb3837)](https://www.npmjs.com/package/paseo-attach-secrets)
-[![Paseo](https://img.shields.io/badge/Paseo-%E2%89%A5%200.21-8A63D2)](https://paseo.sh)
-[![License](https://img.shields.io/github/license/tomgrin10/paseo-attach-secrets?color=2563eb)](LICENSE)
+[![npm version](https://img.shields.io/npm/v/paseo-attach-secrets?style=for-the-badge&color=cb3837)](https://www.npmjs.com/package/paseo-attach-secrets)
+[![npm downloads](https://img.shields.io/npm/dm/paseo-attach-secrets?style=for-the-badge&color=cb3837)](https://www.npmjs.com/package/paseo-attach-secrets)
+[![Paseo](https://img.shields.io/badge/Paseo-%E2%89%A5%200.21.0-8A63D2?style=for-the-badge)](https://paseo.sh/plugins/tomgrin10/attach-secrets)
+[![License](https://img.shields.io/github/license/tomgrin10/paseo-attach-secrets?style=for-the-badge&color=2563eb)](LICENSE)
 
 Give an agent an API key, a password or a certificate without pasting it into the chat.
 
@@ -21,6 +22,8 @@ chat, the transcript or the model's context.
 ```sh
 paseo plugin install npm:paseo-attach-secrets
 ```
+
+Or press Install on its [plugin page](https://paseo.sh/plugins/tomgrin10/attach-secrets).
 
 You need Paseo 0.21 or later on the machine Paseo runs on.
 
@@ -76,9 +79,22 @@ guard and how many secrets are on the host.
 - `attach_secrets_delete` deletes one of them by name, as removing its chip would. An agent can delete only the
   secrets of its own workspace.
 
+<!-- other-plugins:start (generated from paseo-plugin-kit's other-plugins/plugins.mjs; refresh with `npm run readme:other-plugins`) -->
 ## Other plugins
 
-- [Follow-up](https://github.com/tomgrin10/paseo-follow-up): every agent, one inbox.
-- [Transcript Search](https://github.com/tomgrin10/paseo-transcript-search): find what was said in any past session.
-- [Defer](https://github.com/tomgrin10/paseo-defer): send a message later.
-- [Vitals](https://github.com/tomgrin10/paseo-vitals): host meters and per-agent memory.
+| | Plugin | What it does |
+| --- | --- | --- |
+| <a href="https://paseo.sh/plugins/tomgrin10/defer"><img src="https://raw.githubusercontent.com/tomgrin10/paseo-defer/main/assets/icon.png" width="32" height="32" alt=""></a> | [Defer](https://paseo.sh/plugins/tomgrin10/defer) | Send a message to an agent later: after a delay, at a set time, or when your usage resets. |
+| <a href="https://github.com/tomgrin10/paseo-dictation"><img src="https://raw.githubusercontent.com/tomgrin10/paseo-dictation/main/assets/icon.png" width="32" height="32" alt=""></a> | [Dictation](https://github.com/tomgrin10/paseo-dictation) | Dictate with a local model, and never lose a recording. |
+| <a href="https://paseo.sh/plugins/tomgrin10/follow-up"><img src="https://raw.githubusercontent.com/tomgrin10/paseo-follow-up/main/assets/icon.png" width="32" height="32" alt=""></a> | [Follow-up](https://paseo.sh/plugins/tomgrin10/follow-up) | Every agent, one inbox: what all your agents need from you, ranked. |
+| <a href="https://paseo.sh/plugins/tomgrin10/switcher"><img src="https://raw.githubusercontent.com/tomgrin10/paseo-switcher/main/assets/icon.png" width="32" height="32" alt=""></a> | [Navigator](https://paseo.sh/plugins/tomgrin10/switcher) | Back and forward through the workspaces, sessions and pages you visited. |
+| <a href="https://paseo.sh/plugins/tomgrin10/send-to-paseo"><img src="https://raw.githubusercontent.com/tomgrin10/send-to-paseo/main/plugin/assets/icon.png" width="32" height="32" alt=""></a> | [Send to Paseo](https://paseo.sh/plugins/tomgrin10/send-to-paseo) | Start an agent on the GitHub or Graphite pull request you're looking at. |
+| <a href="https://paseo.sh/plugins/tomgrin10/smart-session"><img src="https://raw.githubusercontent.com/tomgrin10/paseo-smart-session/main/assets/icon.png" width="32" height="32" alt=""></a> | [Smart Session](https://paseo.sh/plugins/tomgrin10/smart-session) | See when your plan runs out, and let agents compact themselves at a safe point. |
+| <a href="https://paseo.sh/plugins/tomgrin10/transcript-search"><img src="https://raw.githubusercontent.com/tomgrin10/paseo-transcript-search/main/assets/icon.png" width="32" height="32" alt=""></a> | [Transcript Search](https://paseo.sh/plugins/tomgrin10/transcript-search) | Find what was said in any past session, on every connected host. |
+| <a href="https://paseo.sh/plugins/tomgrin10/transfer"><img src="https://raw.githubusercontent.com/tomgrin10/paseo-transfer/main/assets/icon.png" width="32" height="32" alt=""></a> | [Transfer](https://paseo.sh/plugins/tomgrin10/transfer) | Copy or move a workspace to another host, with its history and conversations. |
+| <a href="https://paseo.sh/plugins/tomgrin10/vitals"><img src="https://raw.githubusercontent.com/tomgrin10/paseo-vitals/main/assets/icon.png" width="32" height="32" alt=""></a> | [Vitals](https://paseo.sh/plugins/tomgrin10/vitals) | CPU, RAM and disk meters, and how much memory each agent uses. |
+<!-- other-plugins:end -->
+
+## License
+
+[MIT](LICENSE) © 2026 Tom Gringauz.
